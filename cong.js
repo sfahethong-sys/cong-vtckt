@@ -139,13 +139,13 @@ function ve(moi) {
   layMan(id, M.viec, m.hk, moi).then(function (d) { if (S.man === id) khung(M.ve(d, m.hk)); }).catch(function (x) { bao(x.message, 'loi'); if (S.trang && S.man === id) khung('<div class="tin loi">' + e(x.message) + '</div><div>' + nut('taiLai', 'Thử lại') + '</div>'); });
 }
 /* ---- dán bảng: xem trước rồi mới lưu ---- */
-function khoiDan(id, tieu, ghi, viec, them) { return '<form class="the" data-f="dan" data-viec="' + viec + '" id="' + id + '"><h2>' + e(tieu) + '</h2><p class="phu">' + e(ghi) + '</p>' + (them || '') + '<label class="o">Chọn tệp Excel (.xlsx)<input type="file" data-excel accept=".xlsx,.xls"></label><div class="trangXL"></div><label class="o">Hoặc sao chép bảng từ Excel vào ô dưới đây (kèm dòng tiêu đề)<textarea name="text" required spellcheck="false"></textarea></label><div class="xem"></div><div class="hang"><button class="nut phu2">Kiểm tra trước</button><button type="button" class="nut" data-a="danLuu" hidden>Lưu danh sách</button></div></form>'; }
+function khoiDan(id, tieu, ghi, viec, them) { return '<form class="the" data-f="dan" data-viec="' + viec + '" id="' + id + '"><h2>' + e(tieu) + '</h2><p class="phu">' + e(ghi) + '</p>' + (them || '') + '<label class="o">Chọn tệp Excel (.xlsx, .xls)<input type="file" data-excel accept=".xlsx,.xls"></label><div class="trangXL"></div><label class="o">Hoặc sao chép bảng từ Excel vào ô dưới đây (kèm dòng tiêu đề)<textarea name="text" required spellcheck="false"></textarea></label><div class="xem"></div><div class="hang"><button class="nut phu2">Kiểm tra trước</button><button type="button" class="nut" data-a="danLuu" hidden>Lưu danh sách</button></div></form>'; }
 F.dan = function (d, f) { goiMay(f.dataset.viec, d, manHT().hk || d.maHK).then(function (r) {
   var ct = ['Đọc được ' + r.so + ' dòng hợp lệ']; if (r.moi !== undefined) ct.push(r.moi + ' sinh viên mới'); if (r.nhac) ct = ct.concat(r.nhac); if (r.chuaNganh) ct.push(r.chuaNganh + ' người chưa xác định được ngành, vui lòng chọn ngành ở trên và kiểm tra lại');
-  $('.xem', f).innerHTML = '<div class="tin ' + (r.loi.length ? 'cho1' : 'ok') + '">' + e(ct.join('. ')) + '.' + (r.loi.length ? '<br>Bỏ qua: ' + r.loi.map(e).join('; ') : '') + '</div>' + (r.mau.length ? '<p class="phu" style="margin:10px 0 6px">Các dòng đầu tiên:</p>' + bangHTML(r.mau[0].map(function () { return ''; }), r.mau.map(function (x) { return x.map(e); })) : ''); $('[data-a=danLuu]', f).hidden = !r.so;
+  $('.xem', f).innerHTML = '<div class="tin ' + (r.loi.length ? 'cho1' : 'ok') + '">' + e(ct.join('. ')) + '.' + (r.loi.length ? '<br>Bỏ qua: ' + r.loi.map(e).join('; ') : '') + '</div>' + (r.mau.length ? '<p class="phu" style="margin:10px 0 6px">' + e(r.tieuMau || 'Các dòng đầu tiên:') + '</p>' + bangHTML(r.mau[0].map(function () { return ''; }), r.mau.map(function (x) { return x.map(e); })) : ''); $('[data-a=danLuu]', f).hidden = !r.so;
 }).catch(function (x) { bao(x.message, 'loi'); }); };
 A.danLuu = function (b) { var f = b.closest('form'), d = docForm(f); d.luu = true; var ma = manHT().hk || d.maHK, man = S.man; b.disabled = true; goiMay(f.dataset.viec, d, ma).then(function (r) { if (r.tt || r.qt) datMan(man, r.tt || r.qt); bao(r.tb); ve(); }).catch(function (x) { bao(x.message, 'loi'); b.disabled = false; }); };
-/* ----- đọc tệp .xlsx ngay trong trình duyệt, đưa vào ô nhập như khi sao chép từ Excel; tệp không được gửi đi ----- */
+/* ----- đọc tệp .xlsx, .xls ngay trong trình duyệt, đưa vào ô nhập như khi sao chép từ Excel; tệp không được gửi đi ----- */
 document.addEventListener('change', function (v) {
   var i = v.target, f = i.closest && i.closest('form[data-f=dan]'); if (!f) return;
   $('.xem', f).innerHTML = ''; $('[data-a=danLuu]', f).hidden = true;   // đổi dữ liệu hoặc lựa chọn thì phải kiểm tra lại trước khi lưu
@@ -157,6 +157,52 @@ document.addEventListener('change', function (v) {
     f.requestSubmit($('button:not([type=button])', f));
   }).catch(function (x) { dongCho(); i.value = ''; bao(x && x.choNguoiDung ? x.message : 'Không đọc được tệp này. Vui lòng mở tệp, sao chép bảng và dán vào ô bên dưới.', 'loi'); });
 });
+
+/** Kiểu hiển thị của ô: 'ngay', số chữ số tối thiểu (định dạng 000…) hoặc ''. */
+function kieuO(id, ma) { var m = (ma || '').replace(/"[^"]*"|\[[^\]]*\]|\\./g, ''); return (id >= 14 && id <= 17) || id === 22 || /[dy]/i.test(m) ? 'ngay' : /^0{2,}$/.test(m) ? m.length : ''; }
+/** lech: 1462 nếu tệp tính ngày từ năm 1904. */
+function chuSo(v, k, lech) {
+  if (k === 'ngay') { var d = new Date(Math.round((Number(v) + lech - 25569) * 864e5)); return ('0' + d.getUTCDate()).slice(-2) + '/' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '/' + d.getUTCFullYear(); }
+  v = String(v); v = /e/i.test(v) || /\.\d{10,}/.test(v) ? String(Number(Number(v).toPrecision(15))) : v; while (k && v.length < k) v = '0' + v; return v;
+}
+/** Tệp .xls của Excel 97–2003 (phần mềm của Trường xuất dạng này). u: Uint8Array. Kết quả như docXLSX. */
+function docXLS(u, hong) {
+  var dv = new DataView(u.buffer, u.byteOffset, u.byteLength), co = 1 << dv.getUint16(30, true), nho = 1 << dv.getUint16(32, true), fat = [], i, j, HET = 0xFFFFFFFA;
+  var khuc = function (n) { return u.subarray((n + 1) * co, (n + 2) * co); }, so32 = function (a) { var d = new DataView(a.buffer, a.byteOffset, a.byteLength), r = []; for (var k = 0; k + 3 < a.length; k += 4) r.push(d.getUint32(k, true)); return r; };
+  var noi = function (ds) { var t = new Uint8Array(ds.reduce(function (n, x) { return n + x.length; }, 0)), p = 0; ds.forEach(function (x) { t.set(x, p); p += x.length; }); return t; };
+  var chuoi = function (dau, bang, lay) { var r = [], n = dau; while (n < HET && r.length <= bang.length) { r.push(lay(n)); n = bang[n]; } return noi(r); };
+  var dsFat = so32(u.subarray(76, 512)), them = dv.getUint32(68, true); for (i = dv.getUint32(72, true); i > 0 && them < HET; i--) { var x = so32(khuc(them)); them = x.pop(); dsFat = dsFat.concat(x); }
+  dsFat.forEach(function (n) { if (n < HET) so32(khuc(n)).forEach(function (y) { fat.push(y); }); });
+  var tm = chuoi(dv.getUint32(48, true), fat, khuc), td = new DataView(tm.buffer), goc = null, so = null; for (i = 0; i + 128 <= tm.length; i += 128) { var ten = ''; for (j = 0; j < td.getUint16(i + 64, true) - 2; j += 2) ten += String.fromCharCode(td.getUint16(i + j, true)); var muc = { dau: td.getUint32(i + 116, true), dai: td.getUint32(i + 120, true) }; if (tm[i + 66] === 5) goc = muc; else if (tm[i + 66] === 2 && (ten === 'Workbook' || ten === 'Book')) so = muc; }
+  if (!so) throw hong('Tệp không có bảng tính Excel hoặc có đặt mật khẩu. Vui lòng mở tệp bằng Excel, chọn Lưu thành dạng Excel Workbook (.xlsx) và chọn lại.');
+  var w; if (so.dai < dv.getUint32(56, true) && goc) { var kho = chuoi(goc.dau, fat, khuc); w = chuoi(so.dau, so32(chuoi(dv.getUint32(60, true), fat, khuc)), function (n) { return kho.subarray(n * nho, (n + 1) * nho); }); } else w = chuoi(so.dau, fat, khuc);
+  w = w.subarray(0, so.dai); var d = new DataView(w.buffer, w.byteOffset, w.byteLength), banGhi = function (p, lam) { while (p + 4 <= w.length) { var n = d.getUint16(p + 2, true); if (lam(d.getUint16(p, true), p + 4, n) === false) return; p += 4 + n; } };
+  var chu = function (p, n, rong) { var r = ''; for (var k = 0; k < n; k++) r += String.fromCharCode(rong ? d.getUint16(p + 2 * k, true) : w[p + k]); return r; };
+  if (d.getUint16(0, true) !== 0x809 || d.getUint16(4, true) !== 0x600) throw hong('Tệp thuộc phiên bản Excel quá cũ. Vui lòng mở tệp bằng Excel, chọn Lưu thành dạng Excel Workbook (.xlsx) và chọn lại.');
+  var trang = [], rieng = {}, xf = [], manh = [], lech = 0, truoc = 0;
+  banGhi(0, function (l, p, n) {
+    if (l === 0x2F) throw hong('Tệp có đặt mật khẩu. Vui lòng mở tệp bằng Excel, bỏ mật khẩu, lưu lại và chọn lại.');
+    if (l === 0x0A) return false; if (l === 0x22) lech = d.getUint16(p, true) ? 1462 : 0; if (l === 0x85 && !(w[p + 4] & 3) && !w[p + 5]) trang.push({ vt: d.getUint32(p, true), ten: chu(p + 8, w[p + 6], w[p + 7] & 1) });
+    if (l === 0x41E) rieng[d.getUint16(p, true)] = chu(p + 5, d.getUint16(p + 2, true), w[p + 4] & 1); if (l === 0xE0) xf.push(d.getUint16(p + 2, true)); if (l === 0xFC || (l === 0x3C && truoc === 0xFC)) manh.push([p, p + n]); if (l !== 0x3C) truoc = l;
+  });
+  // Bảng chuỗi dùng chung có thể bị cắt sang bản ghi nối tiếp; khi cắt giữa chữ, đoạn sau có thêm một byte báo kiểu chữ.
+  var chung = [], m = 0, q = 0, kieu = xf.map(function (id) { return kieuO(id, rieng[id]); });
+  if (manh.length) {
+    var qua = function () { while (m < manh.length && q >= manh[m][1]) { m++; if (m < manh.length) q = manh[m][0]; } if (m >= manh.length) throw hong('Tệp Excel bị thiếu dữ liệu. Vui lòng xuất lại tệp.'); }, b1 = function () { qua(); return w[q++]; }, b2 = function () { var a = b1(); return a + b1() * 256; }, b4 = function () { var a = b2(); return a + b2() * 65536; };
+    q = manh[0][0]; b4(); for (i = b4(); i > 0; i--) { var dai = b2(), co1 = b1(), rich = co1 & 8 ? b2() : 0, mo = co1 & 4 ? b4() : 0, rong = co1 & 1, t = ''; for (j = 0; j < dai; j++) { if (q >= manh[m][1]) { qua(); rong = w[q++] & 1; } t += String.fromCharCode(rong ? b2() : b1()); } for (j = rich * 4 + mo; j > 0; j--) b1(); chung.push(t); }
+  }
+  var rk = function (p) { var v = d.getInt32(p, true), r; if (v & 2) r = v >> 2; else { var f = new DataView(new ArrayBuffer(8)); f.setInt32(0, v & ~3); r = f.getFloat64(0); } return v & 1 ? r / 100 : r; };
+  return trang.map(function (s) {
+    var o = [], sau = 0, cho = null, dat = function (p, c, v) { var r = d.getUint16(p, true); (o[r] = o[r] || [])[c] = String(v).replace(/\s+/g, ' ').trim(); }, num = function (p, c, k, v) { dat(p, c, chuSo(v, kieu[d.getUint16(k, true)], lech)); };
+    banGhi(s.vt, function (l, p, n) {
+      if (l === 0x809) { sau++; return; } if (l === 0x0A) { sau--; return sau > 0; } if (sau !== 1) return; var c = d.getUint16(p + 2, true);   // biểu đồ nhúng nằm trong cặp mở–đóng riêng, bỏ qua
+      if (l === 0xFD) dat(p, c, chung[d.getUint32(p + 6, true)] || ''); else if (l === 0x203) num(p, c, p + 4, d.getFloat64(p + 6, true)); else if (l === 0x27E) num(p, c, p + 4, rk(p + 6)); else if (l === 0x204) dat(p, c, chu(p + 9, d.getUint16(p + 6, true), w[p + 8] & 1));
+      else if (l === 0xBD) for (var k = 0; k < (n - 6) / 6; k++) num(p, c + k, p + 4 + 6 * k, rk(p + 6 + 6 * k));
+      else if (l === 6) { if (d.getUint16(p + 12, true) !== 0xFFFF) num(p, c, p + 4, d.getFloat64(p + 6, true)); else if (!w[p + 6]) cho = [p, c]; } else if (l === 0x207 && cho) { dat(cho[0], cho[1], chu(p + 3, d.getUint16(p, true), w[p + 2] & 1)); cho = null; }
+    });
+    return { ten: s.ten, text: Array.from(o, function (r) { return Array.from(r || [], function (y) { return y || ''; }).join('\t').replace(/\t+$/, ''); }).join('\n').replace(/\n+$/, '') };
+  });
+}
 /** Trả [{ ten, text }], mỗi trang tính một phần tử; text gồm các ô cách nhau bằng tab, như khi sao chép từ Excel. */
 function docXLSX(tep) {
   var hong = function (t) { var x = new Error(t); x.choNguoiDung = true; return x; }, muc = {}, u, dv, giai = new TextDecoder(), R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -166,19 +212,18 @@ function docXLSX(tep) {
   }, the = function (g, ten) { return g ? [].slice.call(g.getElementsByTagNameNS('*', ten)) : []; };
   var chu = function (g) { return the(g, 't').filter(function (t) { return t.parentNode.localName !== 'rPh'; }).map(function (t) { return t.textContent; }).join(''); };
   return tep.arrayBuffer().then(function (b) {
-    u = new Uint8Array(b); dv = new DataView(b); if (u[0] !== 0x50 || u[1] !== 0x4B) throw hong('Tệp không ở định dạng .xlsx hoặc có đặt mật khẩu. Vui lòng mở tệp bằng Excel, chọn Lưu thành dạng Excel Workbook (.xlsx) và chọn lại.');
+    u = new Uint8Array(b); dv = new DataView(b); if (u.length > 512 && dv.getUint32(0) === 0xD0CF11E0) { u = docXLS(u, hong); return null; } if (u[0] !== 0x50 || u[1] !== 0x4B) throw hong('Tệp không ở định dạng Excel (.xlsx, .xls) hoặc có đặt mật khẩu. Vui lòng mở tệp bằng Excel, chọn Lưu thành dạng Excel Workbook (.xlsx) và chọn lại.');
     if (typeof DecompressionStream === 'undefined') throw hong('Trình duyệt chưa hỗ trợ đọc tệp Excel. Vui lòng cập nhật trình duyệt, hoặc sao chép bảng và dán vào ô bên dưới.');
     var c = u.length - 22, p, i; while (c >= 0 && dv.getUint32(c, true) !== 0x06054b50) c--; p = dv.getUint32(c + 16, true);
     for (i = dv.getUint16(c + 10, true); i > 0; i--) { var n = dv.getUint16(p + 28, true); muc[giai.decode(u.subarray(p + 46, p + 46 + n))] = { kieu: dv.getUint16(p + 10, true), nen: dv.getUint32(p + 20, true), vt: dv.getUint32(p + 42, true) }; p += 46 + n + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true); }
     return Promise.all(['xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/sharedStrings.xml', 'xl/styles.xml'].map(nap));
   }).then(function (x) {
-    var lk = {}, chung = the(x[2], 'si').map(chu), rieng = {}, goc = the(x[0], 'workbookPr')[0], lech = goc && /^(1|true)$/.test(goc.getAttribute('date1904')) ? 1462 : 0; the(x[1], 'Relationship').forEach(function (r) { lk[r.getAttribute('Id')] = r.getAttribute('Target').replace(/^\/xl\/|^\//, ''); }); the(x[3], 'numFmt').forEach(function (d) { rieng[d.getAttribute('numFmtId')] = d.getAttribute('formatCode'); });
-    var kieu = the(the(x[3], 'cellXfs')[0], 'xf').map(function (k) { var id = Number(k.getAttribute('numFmtId')), m = (rieng[id] || '').replace(/"[^"]*"|\[[^\]]*\]|\\./g, ''); return (id >= 14 && id <= 17) || id === 22 || /[dy]/i.test(m) ? 'ngay' : /^0{2,}$/.test(m) ? m.length : ''; });
-    var so = function (v, k) { if (k === 'ngay') { var d = new Date(Math.round((Number(v) + lech - 25569) * 864e5)); return ('0' + d.getUTCDate()).slice(-2) + '/' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '/' + d.getUTCFullYear(); } v = /e/i.test(v) || /\.\d{10,}/.test(v) ? String(Number(Number(v).toPrecision(15))) : v; while (k && v.length < k) v = '0' + v; return v; };
+    if (!x) return u; var lk = {}, chung = the(x[2], 'si').map(chu), rieng = {}, goc = the(x[0], 'workbookPr')[0], lech = goc && /^(1|true)$/.test(goc.getAttribute('date1904')) ? 1462 : 0; the(x[1], 'Relationship').forEach(function (r) { lk[r.getAttribute('Id')] = r.getAttribute('Target').replace(/^\/xl\/|^\//, ''); }); the(x[3], 'numFmt').forEach(function (d) { rieng[d.getAttribute('numFmtId')] = d.getAttribute('formatCode'); });
+    var kieu = the(the(x[3], 'cellXfs')[0], 'xf').map(function (k) { var id = Number(k.getAttribute('numFmtId')); return kieuO(id, rieng[id]); });
     return Promise.all(the(x[0], 'sheet').filter(function (s) { return !/idden/.test(s.getAttribute('state') || ''); }).map(function (s) {
       return nap('xl/' + lk[s.getAttributeNS(R, 'id')]).then(function (g) {
         var dong = []; the(g, 'row').forEach(function (r, n) {
-          var o = []; the(r, 'c').forEach(function (c, i) { var a = (c.getAttribute('r') || '').replace(/\d+/, ''), j = a ? a.split('').reduce(function (n, y) { return n * 26 + y.charCodeAt(0) - 64; }, 0) - 1 : i, t = c.getAttribute('t'), v = the(c, 'v')[0]; v = v ? v.textContent : ''; o[j] = (t === 's' ? chung[Number(v)] || '' : t === 'inlineStr' ? chu(c) : t === 'e' ? '' : t === 'str' || t === 'b' || v === '' ? v : so(v, kieu[Number(c.getAttribute('s') || 0)])).replace(/\s+/g, ' ').trim(); });
+          var o = []; the(r, 'c').forEach(function (c, i) { var a = (c.getAttribute('r') || '').replace(/\d+/, ''), j = a ? a.split('').reduce(function (n, y) { return n * 26 + y.charCodeAt(0) - 64; }, 0) - 1 : i, t = c.getAttribute('t'), v = the(c, 'v')[0]; v = v ? v.textContent : ''; o[j] = (t === 's' ? chung[Number(v)] || '' : t === 'inlineStr' ? chu(c) : t === 'e' ? '' : t === 'str' || t === 'b' || v === '' ? v : chuSo(v, kieu[Number(c.getAttribute('s') || 0)], lech)).replace(/\s+/g, ' ').trim(); });
           dong[(Number(r.getAttribute('r')) || n + 1) - 1] = Array.from(o, function (y) { return y || ''; }).join('\t').replace(/\t+$/, '');   // giữ dòng trống để số dòng báo lỗi khớp với tệp
         }); return { ten: s.getAttribute('name'), text: Array.from(dong, function (y) { return y || ''; }).join('\n').replace(/\n+$/, '') };
       });
