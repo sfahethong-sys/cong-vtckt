@@ -61,9 +61,5 @@ details.hd summary{cursor:pointer;font-weight:700;font-size:18px;color:var(--xan
 dialog{border:0;border-radius:14px;padding:22px;width:min(520px,calc(100vw - 32px));color:inherit}dialog::backdrop{background:rgba(0,32,63,.5)}dialog form{display:grid;gap:14px}
 body.ban{cursor:progress}
 @media(max-width:820px){.khung{flex-direction:column}nav.trai{flex:none;width:100%;min-height:0;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--vien);padding:8px}nav.trai button{width:auto;white-space:nowrap}main{padding:16px;width:100%}h1{font-size:22px}header.dau{padding:10px 16px;gap:8px 14px}header.dau img{height:auto;width:min(272px,100%)}header.dau .tent{padding-left:0;border-left:0;font-size:14px;width:100%}header.dau .phai{margin-left:0;gap:8px}header.dau .phai span{width:100%}header.dau .phai button,header.dau a.nutdau{min-height:36px;padding:0 12px}}
-main.mo{opacity:.45;filter:grayscale(.6)}
-#dai{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:5;display:flex;gap:10px;align-items:center;width:max-content;max-width:calc(100vw - 24px);padding:8px 16px;border-radius:999px;background:#fff;border:1px solid var(--vien);box-shadow:0 4px 16px rgba(0,32,63,.18);font-size:14px;color:var(--chu)}#dai .quay{width:18px;height:18px;border-width:3px}
-@media print{#dai{display:none!important}.inra{display:block;height:44px;margin-bottom:12px}body{background:#fff}footer.chan{border:0}header.dau,nav.trai,.tab,.nut,dialog,.anin{display:none!important}main{padding:0}.the{border:0;padding:0}}
+@media print{.inra{display:block;height:44px;margin-bottom:12px}body{background:#fff}footer.chan{border:0}header.dau,nav.trai,.tab,.nut,dialog,.anin{display:none!important}main{padding:0}.the{border:0;padding:0}}
 @media(max-width:560px){.chonvai{grid-template-columns:1fr}}
-
-body::before{content:'Bản dùng thử tốc độ. Dữ liệu là dữ liệu thật.';display:block;background:#FDB924;color:#14223B;text-align:center;font-size:13px;font-weight:600;padding:4px 12px}@media print{body::before{display:none}}
